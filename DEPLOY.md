@@ -1,158 +1,84 @@
-# Carlog — Guide de déploiement O2Switch + CI/CD
+# Carlog : déploiement sur O2Switch
 
-## 1. Prérequis O2Switch
+Décrit ce que contient le dépôt. Serveur consulté en lecture le 2027-01-01.
 
-### Accès SSH
-O2Switch fournit un accès SSH sur tous ses plans. Se connecter :
-```bash
-ssh <user>@<server>.o2switch.net
-```
-
-### Vérifier Node.js
-```bash
-node -v   # >= 18 requis
-npm -v
-```
-
-Si Node.js n'est pas dispo, l'activer via le gestionnaire de modules cPanel ou demander au support O2Switch.
-
-### Installer PM2 (une seule fois)
-```bash
-npm install -g pm2
-pm2 startup   # générer la commande systemd/init fournie, l'exécuter
-```
-
----
-
-## 2. Première installation manuelle
-
-### 2.1 Cloner le dépôt
-```bash
-mkdir ~/carlog && cd ~/carlog
-git clone git@github.com:<votre-user>/carlog.git .
-```
-
-### 2.2 Base de données MySQL
-Dans cPanel → MySQL Databases :
-- Créer une base : `carlog`
-- Créer un utilisateur MySQL avec tous les droits sur cette base
-- Importer le schéma :
-```bash
-mysql -u <user> -p carlog < database/schema.sql
-```
-
-### 2.3 Variables d'environnement
-```bash
-cp backend/.env.example backend/.env
-nano backend/.env
-```
-Remplir toutes les valeurs (DB, JWT secrets, etc.).
-
-Générer des secrets JWT forts :
-```bash
-node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
-```
-
-### 2.4 Installer les dépendances backend
-```bash
-cd backend && npm ci --omit=dev && cd ..
-```
-
-### 2.5 Build frontend
-```bash
-cd frontend && npm ci && npm run build && cd ..
-```
-
-### 2.6 Démarrer l'appli avec PM2
-Éditer `ecosystem.config.js` → adapter `cwd` au chemin absolu.
-```bash
-# Lancer en mode production
-NODE_ENV=production pm2 start ecosystem.config.js --env production
-pm2 save
-```
-
-### 2.7 Sous-domaine dans cPanel
-Dans cPanel → Subdomains :
-- Sous-domaine : `carlog`
-- Domaine : `lucescomel.fr`
-- Document root : `/home/<user>/carlog/frontend/dist`  ← NON (voir note)
-
-> **Note** : L'app Express sert elle-même le frontend statique (fichiers dans `frontend/dist/`).
-> Il faut donc **proxy** le sous-domaine vers le port Node.js (3001).
-
-### 2.8 Proxy Apache vers Node.js
-Dans cPanel → Apache Configuration (ou `.htaccess` dans le dossier du sous-domaine) :
-
-```apache
-# carlog.lucescomel.fr → Node.js:3001
-<VirtualHost *:443>
-    ServerName carlog.lucescomel.fr
-    ProxyPreserveHost On
-    ProxyPass / http://127.0.0.1:3001/
-    ProxyPassReverse / http://127.0.0.1:3001/
-</VirtualHost>
-```
-
-Si pas d'accès à la config VirtualHost, utiliser un `.htaccess` dans le dossier du sous-domaine :
-```apache
-RewriteEngine On
-RewriteRule ^(.*)$ http://127.0.0.1:3001/$1 [P,L]
-```
-
----
-
-## 3. GitHub Actions — Secrets à configurer
-
-Dans le dépôt GitHub → Settings → Secrets → Actions :
-
-| Secret            | Valeur                                              |
-|-------------------|-----------------------------------------------------|
-| `SSH_PRIVATE_KEY` | Clé SSH privée (RSA, générée localement)            |
-| `SSH_HOST`        | Hostname O2Switch (ex: `node12.o2switch.net`)       |
-| `SSH_USER`        | Votre login O2Switch (ex: `lucescob`)               |
-| `DEPLOY_PATH`     | Chemin absolu sur le serveur (ex: `/home/lucescob/carlog`) |
-
-### Générer la clé SSH (une seule fois)
-```bash
-# Sur votre machine locale
-ssh-keygen -t ed25519 -C "carlog-deploy" -f ~/.ssh/carlog_deploy
-
-# Copier la clé publique sur le serveur O2Switch
-ssh-copy-id -i ~/.ssh/carlog_deploy.pub <user>@<server>.o2switch.net
-
-# Copier le contenu de la clé privée → mettre dans SSH_PRIVATE_KEY
-cat ~/.ssh/carlog_deploy
-```
-
----
-
-## 4. Flux CI/CD
+## 1. Vue d'ensemble
 
 ```
-push main
-  └─> GitHub Actions
-        ├─ npm ci (backend)
-        ├─ npm ci + build (frontend)
-        ├─ rsync backend → O2Switch
-        ├─ rsync frontend/dist → O2Switch
-        └─ ssh: npm ci --omit=dev && pm2 reload carlog-api
+Navigateur
+  └─> Apache, carlog.lucescomel.fr
+        ├─ fichiers statiques du frontend
+        └─ /api/* ─> .htaccess ─> proxy.php ─> Node.js, 127.0.0.1:3001 (PM2) ─> MySQL
+
+push ou fusion sur main
+  ├─ si frontend/** change : GitHub Actions ─> build Vite ─> FTP
+  └─ cron cPanel, toutes les 5 min : ~/deploy.sh ─> git pull ─> pm2 restart carlog-api
 ```
 
----
+Toute fusion sur `main` est donc censée redémarrer le backend, même pour de la documentation. **Au 2027-01-01, ce redémarrage échoue** : le cron lance `~/deploy.sh`, une ancienne copie du script qui ne charge pas nvm et ne trouve pas `pm2`.
 
-## 5. Variables d'environnement en production
+## 2. Première installation
 
-Le fichier `.env` n'est **pas** versionné. Il doit être créé manuellement sur le serveur.
-Il n'est **jamais** transmis par rsync (exclu explicitement).
-
----
-
-## 6. Commandes utiles PM2
+Prérequis : Node.js ≥ 18 via nvm (`deploy.sh` charge `~/.nvm`), PM2 (`npm install -g pm2`), et un accès SSH. Si le port 22 ne répond pas, vérifier dans cPanel que l'adresse IP du poste est autorisée.
 
 ```bash
-pm2 status               # état des processus
-pm2 logs carlog-api      # logs en temps réel
-pm2 reload carlog-api    # redémarrage 0-downtime
-pm2 restart carlog-api   # redémarrage forcé
-pm2 monit                # monitoring interactif
+# deploy.sh attend le dépôt à cet emplacement
+mkdir -p ~/carlog && git clone https://github.com/lucescomel/carlog2.0.git ~/carlog/carlog2.0
+cd ~/carlog/carlog2.0
+npm ci --omit=dev --prefix backend
+cp backend/.env.example backend/.env   # puis remplir les valeurs
 ```
+
+Créer la base et l'utilisateur dans cPanel, puis importer le schéma :
+
+```bash
+mysql -u <user> -p <base> < database/schema.sql
+```
+
+En production : `NODE_ENV=production`, `FRONTEND_URL=https://carlog.lucescomel.fr`, et deux secrets JWT différents.
+
+## 3. Backend : PM2
+
+Deux pièges dans la configuration actuelle :
+
+- `ecosystem.config.js` déclare `cwd: /home/wubo8435/carlog`, alors que le dépôt est dans `~/carlog/carlog2.0`. Le fichier est corrigé à la main sur le serveur : le changer dans le dépôt bloquerait le `git pull` du cron tant que cette modification locale existe.
+- `dotenv` lit `.env` dans le dossier de lancement, pas à côté de `app.js`. Avec PM2, le fichier doit donc être dans le `cwd`, ou le `cwd` doit être `backend/`.
+
+```bash
+pm2 start ecosystem.config.js --env production
+pm2 save                 # mémorise la liste des processus
+pm2 status
+pm2 logs carlog-api
+```
+
+Rien ne relance PM2 si son démon disparaît, et aucune tâche cron ne le surveille.
+
+Cron recommandé, qui utilise le script versionné plutôt que la copie `~/deploy.sh` ; journal dans `~/logs/deploy.log` :
+
+```
+*/5 * * * * /bin/bash $HOME/carlog/carlog2.0/deploy.sh
+```
+
+## 4. Frontend : GitHub Actions et FTP
+
+`.github/workflows/deploy-frontend.yml` construit `frontend/` et envoie `dist/` dans `/carlog.lucescomel.fr/`. Le build inclut `.htaccess` et `proxy.php`, placés dans `frontend/public/`.
+
+Secrets du dépôt : `FTP_HOST`, `FTP_USER`, `FTP_PASS`. Les anciens fichiers du serveur ne sont pas supprimés.
+
+## 5. Dépannage : `/api` renvoie 502
+
+`Backend unavailable` signifie que `proxy.php` ne joint pas Node sur le port 3001. Diagnostic sans rien modifier, sauf que `pm2` démarre son démon s'il est arrêté :
+
+```bash
+pm2 status
+pm2 logs carlog-api --lines 100 --nostream
+tail -50 ~/logs/deploy.log
+```
+
+| Constat | Piste |
+|---|---|
+| Liste PM2 vide | Démon disparu (cas du 2027-01-01) : démarrage du § 3 |
+| Statut `errored`, erreur MySQL | `.env` non lu (§ 3), identifiants ou base. Le backend s'arrête si MySQL est injoignable au démarrage, et PM2 abandonne après 10 essais |
+| Script introuvable | `cwd` incorrect (§ 3) |
+
+Vérification après relance : `https://carlog.lucescomel.fr/api/auth/me` doit renvoyer 401 `Token manquant`.

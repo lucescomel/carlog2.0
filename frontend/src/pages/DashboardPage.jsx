@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { Car, MapPin, Wallet, Wrench, TrendingUp, AlertTriangle, Plus, ArrowRight } from 'lucide-react';
+import { Car, MapPin, Wallet, Wrench, AlertTriangle, Plus, ArrowRight } from 'lucide-react';
 import { statsApi } from '../services/api';
 import StatCard  from '../components/ui/StatCard';
 import { formatCurrency, formatKm, formatDate, EXPENSE_LABELS, MAINTENANCE_LABELS } from '../utils/formatters';
