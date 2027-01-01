@@ -19,7 +19,7 @@ push ou fusion sur main
 
 Passenger est la cible : l'hébergeur démarre et relance l'application seul. PM2 reste la solution de repli. Toute fusion sur `main` relance le backend, même pour de la documentation.
 
-**État au 2027-01-01 : la production tourne encore sous PM2.** La bascule du § 3 reste à faire.
+**État au 2027-01-01 : la production tourne sous Passenger.** PM2 est encore démarré, en repli, mais ne reçoit plus de requêtes publiques.
 
 ## 2. Première installation
 
@@ -45,6 +45,8 @@ En production : `NODE_ENV=production`, `FRONTEND_URL=https://carlog.lucescomel.f
 
 ### Basculer vers Passenger
 
+Fait le 2027-01-01, sauf l'étape 4. À conserver pour une réinstallation.
+
 Prérequis : `passenger.cjs`, `deploy.sh` et le nouveau `frontend/public/.htaccess` sont fusionnés sur `main`, le workflow du frontend a réussi, `~/public_html/carlog.lucescomel.fr/.htaccess` mentionne Passenger et `~/carlog/carlog2.0/passenger.cjs` existe sur le serveur. PM2 continue de servir l'API tant que l'étape 2 n'est pas faite.
 
 1. Dans cPanel → Tâches cron, remplacer `/home/wubo8435/deploy.sh` par le script versionné :
@@ -62,6 +64,8 @@ Prérequis : `passenger.cjs`, `deploy.sh` et le nouveau `frontend/public/.htacce
    | Application root | `carlog/carlog2.0` |
    | Application URL | `carlog.lucescomel.fr` / `api` |
    | Application startup file | `passenger.cjs` |
+
+   Équivalent en SSH : `cloudlinux-selector create --json --interpreter nodejs --domain carlog.lucescomel.fr --app-root carlog/carlog2.0 --app-uri api --version 22.24.0 --app-mode production --startup-file passenger.cjs`.
 
    Ne pas lancer « Run NPM Install » : les dépendances sont dans `backend/node_modules`, gérées par `deploy.sh`. Ne pas saisir de variables : elles viennent de `backend/.env`.
 
@@ -91,7 +95,7 @@ Prérequis : `passenger.cjs`, `deploy.sh` et le nouveau `frontend/public/.htacce
 
 - Journal dans `~/logs/deploy.log`, dernier commit déployé dans `tmp/deployed-commit`.
 - Un déploiement en échec est signalé par `ERREUR` et retenté toutes les 5 minutes.
-- Il relance Passenger avec `tmp/restart.txt`, et PM2 si son démon tourne encore.
+- Il relance Passenger avec `tmp/restart.txt`, et PM2 si son démon tourne encore. Passenger prend le fichier en compte à la requête suivante, après une dizaine de secondes (13 s mesurées).
 - Pour forcer un déploiement complet : supprimer `tmp/deployed-commit`.
 
 ## 4. Frontend : GitHub Actions et FTP
