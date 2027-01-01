@@ -8,18 +8,22 @@ Décrit ce que contient le dépôt. Serveur consulté en lecture le 2027-01-01.
 Navigateur
   └─> Apache, carlog.lucescomel.fr
         ├─ fichiers statiques du frontend
-        └─ /api/* ─> .htaccess ─> proxy.php ─> Node.js, 127.0.0.1:3001 (PM2) ─> MySQL
+        └─ /api/*
+             ├─ si api/.htaccess existe : Passenger ─> passenger.cjs ─> MySQL
+             └─ sinon : proxy.php ─> PM2, 127.0.0.1:3001 ─> MySQL
 
 push ou fusion sur main
   ├─ si frontend/** change : GitHub Actions ─> build Vite ─> FTP
-  └─ cron cPanel, toutes les 5 min : ~/deploy.sh ─> git pull ─> pm2 restart carlog-api
+  └─ cron cPanel, toutes les 5 min : deploy.sh ─> git ─> npm si besoin ─> relance
 ```
 
-Toute fusion sur `main` est donc censée redémarrer le backend, même pour de la documentation. **Au 2027-01-01, ce redémarrage échoue** : le cron lance `~/deploy.sh`, une ancienne copie du script qui ne charge pas nvm et ne trouve pas `pm2`.
+Passenger est la cible : l'hébergeur démarre et relance l'application seul. PM2 reste la solution de repli. Toute fusion sur `main` relance le backend, même pour de la documentation.
+
+**État au 2027-01-01 : la production tourne encore sous PM2.** La bascule du § 3 reste à faire.
 
 ## 2. Première installation
 
-Prérequis : Node.js ≥ 18 via nvm (`deploy.sh` charge `~/.nvm`), PM2 (`npm install -g pm2`), et un accès SSH. Si le port 22 ne répond pas, vérifier dans cPanel que l'adresse IP du poste est autorisée.
+Prérequis : Node.js ≥ 18 via nvm (`deploy.sh` charge `~/.nvm`) et un accès SSH. PM2 (`npm install -g pm2`) ne sert qu'au repli. Si le port 22 ne répond pas, vérifier dans cPanel que l'adresse IP du poste est autorisée.
 
 ```bash
 # deploy.sh attend le dépôt à cet emplacement
@@ -37,27 +41,58 @@ mysql -u <user> -p <base> < database/schema.sql
 
 En production : `NODE_ENV=production`, `FRONTEND_URL=https://carlog.lucescomel.fr`, et deux secrets JWT différents.
 
-## 3. Backend : PM2
+## 3. Backend
 
-Deux pièges dans la configuration actuelle :
+### Basculer vers Passenger
 
-- `ecosystem.config.js` déclare `cwd: /home/wubo8435/carlog`, alors que le dépôt est dans `~/carlog/carlog2.0`. Le fichier est corrigé à la main sur le serveur : le changer dans le dépôt bloquerait le `git pull` du cron tant que cette modification locale existe.
-- `dotenv` lit `.env` dans le dossier de lancement, pas à côté de `app.js`. Avec PM2, le fichier doit donc être dans le `cwd`, ou le `cwd` doit être `backend/`.
+Prérequis : `passenger.cjs`, `deploy.sh` et le nouveau `frontend/public/.htaccess` sont fusionnés sur `main`, le workflow du frontend a réussi et `~/carlog/carlog2.0/passenger.cjs` existe sur le serveur. PM2 continue de servir l'API tant que l'étape 2 n'est pas faite.
 
-```bash
-pm2 start ecosystem.config.js --env production
-pm2 save                 # mémorise la liste des processus
-pm2 status
-pm2 logs carlog-api
-```
+1. Dans cPanel → Tâches cron, remplacer `/home/wubo8435/deploy.sh` par le script versionné :
 
-Rien ne relance PM2 si son démon disparaît, et aucune tâche cron ne le surveille.
+   ```
+   */5 * * * * /bin/bash $HOME/carlog/carlog2.0/deploy.sh
+   ```
 
-Cron recommandé, qui utilise le script versionné plutôt que la copie `~/deploy.sh` ; journal dans `~/logs/deploy.log` :
+2. Dans cPanel → Setup Node.js App → Create Application :
 
-```
-*/5 * * * * /bin/bash $HOME/carlog/carlog2.0/deploy.sh
-```
+   | Champ | Valeur |
+   |---|---|
+   | Node.js version | 22 |
+   | Application mode | Production |
+   | Application root | `carlog/carlog2.0` |
+   | Application URL | `carlog.lucescomel.fr` / `api` |
+   | Application startup file | `passenger.cjs` |
+
+   Ne pas lancer « Run NPM Install » : les dépendances sont dans `backend/node_modules`, gérées par `deploy.sh`. Ne pas saisir de variables : elles viennent de `backend/.env`.
+
+   L'URL doit être `api`, pas la racine : le déploiement FTP réécrit le `.htaccess` racine et effacerait la configuration de Passenger.
+
+3. Vérifier que `https://carlog.lucescomel.fr/api/auth/me` renvoie 401 `Token manquant`, que la connexion fonctionne, et que Passenger sert bien l'application :
+
+   ```bash
+   ps -u "$USER" -o args | grep 'Passenger NodeApp.*carlog'
+   ```
+
+4. Après quelques jours sans incident, retirer PM2 :
+
+   ```bash
+   pm2 delete carlog-api && pm2 save --force && pm2 kill
+   ```
+
+### Revenir à PM2
+
+1. Détruire l'application dans cPanel → Setup Node.js App.
+2. Supprimer ou vider `~/carlog.lucescomel.fr/api/.htaccess` s'il reste : `/api` repasse par `proxy.php`.
+3. Si PM2 a été arrêté, depuis `~/carlog/carlog2.0` : `pm2 start ecosystem.config.js --env production`.
+
+`ecosystem.config.js` est modifié à la main sur le serveur (`cwd`). Le changer dans le dépôt bloquerait `git merge` dans `deploy.sh` tant que cette modification locale existe.
+
+### Fonctionnement de deploy.sh
+
+- Journal dans `~/logs/deploy.log`, dernier commit déployé dans `tmp/deployed-commit`.
+- Un déploiement en échec est signalé par `ERREUR` et retenté toutes les 5 minutes.
+- Il relance Passenger avec `tmp/restart.txt`, et PM2 si son démon tourne encore.
+- Pour forcer un déploiement complet : supprimer `tmp/deployed-commit`.
 
 ## 4. Frontend : GitHub Actions et FTP
 
@@ -65,20 +100,14 @@ Cron recommandé, qui utilise le script versionné plutôt que la copie `~/deplo
 
 Secrets du dépôt : `FTP_HOST`, `FTP_USER`, `FTP_PASS`. Les anciens fichiers du serveur ne sont pas supprimés.
 
-## 5. Dépannage : `/api` renvoie 502
+## 5. Dépannage
 
-`Backend unavailable` signifie que `proxy.php` ne joint pas Node sur le port 3001. Diagnostic sans rien modifier, sauf que `pm2` démarre son démon s'il est arrêté :
-
-```bash
-pm2 status
-pm2 logs carlog-api --lines 100 --nostream
-tail -50 ~/logs/deploy.log
-```
+Journaux : `tail -50 ~/logs/deploy.log`, et `pm2 logs carlog-api --lines 100 --nostream` sous PM2.
 
 | Constat | Piste |
 |---|---|
-| Liste PM2 vide | Démon disparu (cas du 2027-01-01) : démarrage du § 3 |
-| Statut `errored`, erreur MySQL | `.env` non lu (§ 3), identifiants ou base. Le backend s'arrête si MySQL est injoignable au démarrage, et PM2 abandonne après 10 essais |
-| Script introuvable | `cwd` incorrect (§ 3) |
-
-Vérification après relance : `https://carlog.lucescomel.fr/api/auth/me` doit renvoyer 401 `Token manquant`.
+| 502 `Backend unavailable` | Réponse de `proxy.php` : Passenger n'est pas actif et PM2 est arrêté. Relancer PM2 (§ 3) |
+| Page d'erreur Passenger | L'application ne démarre pas : `backend/.env`, MySQL ou dépendances. Le backend s'arrête si MySQL est injoignable au démarrage |
+| 404 `Route introuvable` sur toutes les routes | Préfixe `/api` retiré avant l'application : vérifier `PassengerBaseURI`, puis revenir à PM2 |
+| `ERREUR` dans `deploy.log` | Lire les lignes précédentes : réseau, modification locale, npm ou syntaxe |
+| Ancien code servi | `touch ~/carlog/carlog2.0/tmp/restart.txt` |

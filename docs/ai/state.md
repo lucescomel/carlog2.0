@@ -18,15 +18,16 @@ Garder Carlog en ligne sur carlog.lucescomel.fr, d'abord pour l'usage personnel 
 - `npm test` (authentification, droits d'accès, tableau de bord), `npm run lint` et `npm run build` réussissent en local.
 - `DEPLOY.md` décrit maintenant le déploiement du dépôt : FTP, `deploy.sh`, `proxy.php`.
 - Le dépôt du serveur est dans `~/carlog/carlog2.0`. `ecosystem.config.js` y est modifié à la main pour corriger `cwd` : changer ce fichier dans le dépôt bloquerait le `git pull` du cron.
+- **Passage à Passenger préparé** sur la branche `feat/passenger`, sans toucher au serveur. Testés en local : routage sur Apache, démarrage de `passenger.cjs`, succès et échecs de `deploy.sh`. Non testé : Passenger lui-même.
 
 ### Lu dans le code, non exécuté
 
 - Les alertes d'entretien listent les lignes ayant un `next_mileage`, sans comparer au kilométrage du véhicule.
-- `dotenv` lit `.env` dans le dossier de lancement : un `.env` identique existe donc à plusieurs emplacements sur le serveur.
 
 ### Supposé
 
 - L'ancien démon PM2 a été tué par l'hébergeur : son journal s'arrête sans message de fin. Date inconnue.
+- Passenger transmet l'URL complète, préfixe `/api` compris : à contrôler lors de la bascule.
 
 ## Décisions
 
@@ -36,13 +37,13 @@ Garder Carlog en ligne sur carlog.lucescomel.fr, d'abord pour l'usage personnel 
 - 2027-01-01 : garder Carlog en ligne, Luc étant l'utilisateur prioritaire.
 - 2027-01-01 : le tableau de bord inclut les véhicules partagés et exclut les véhicules supprimés.
 - 2027-01-01 : relancer l'API avec PM2 pour rétablir le service.
+- 2027-01-01 : préparer le passage à Passenger dans une PR, pour que l'hébergeur relance l'application seul.
 - 2027-01-01 : ordre des travaux : API, `DEPLOY.md`, puis ESLint et tests, avant toute nouvelle fonction.
 
 ### Recommandé, non validé
 
-- Passer de PM2 à Passenger, qui relance l'application seul.
 - Comparer `next_mileage` au kilométrage du véhicule dans les alertes, avec un seuil à choisir par Luc.
 
 ## Prochaine action
 
-Si Luc valide Passenger : préparer une PR qui adapte le démarrage, `.htaccess` et `deploy.sh` (relance par `tmp/restart.txt`), en s'inspirant de `boutieres-loisirs`, qui utilise déjà ce montage sur le même compte. Prévoir le retour à PM2 et `proxy.php` en cas d'échec.
+Fusion par Luc des PR 2 puis Passenger, puis bascule selon le § 3 de `DEPLOY.md` : cron, création de l'application dans cPanel, vérification. PM2 reste actif pendant la bascule et sert de repli.

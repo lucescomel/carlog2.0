@@ -1,6 +1,12 @@
 Options -Indexes
 RewriteEngine On
 
+# API servie par Passenger : cPanel crée api/.htaccess à l'activation.
+# Sans ce fichier, les appels passent par proxy.php (PM2, port 3001).
+RewriteCond %{REQUEST_URI} ^/api(/|$)
+RewriteCond %{DOCUMENT_ROOT}/api/.htaccess -s
+RewriteRule ^ - [L]
+
 RewriteCond %{REQUEST_FILENAME} -f
 RewriteRule ^ - [L]
 
