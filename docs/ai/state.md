@@ -17,7 +17,10 @@ Garder Carlog en ligne sur carlog.lucescomel.fr, d'abord pour l'usage personnel 
 - Le workflow envoie le frontend dans `~/public_html/carlog.lucescomel.fr`. Son premier essai a échoué sur une coupure réseau (`ECONNRESET`), le second a réussi.
 - `npm test`, `npm run lint` et `npm run build` réussissent en local. Le frontend n'a pas de tests.
 - `ecosystem.config.js` est modifié à la main sur le serveur : changer ce fichier dans le dépôt bloquerait `deploy.sh`.
-- Branche `feat/alertes-et-ci`, à fusionner : alertes limitées aux échéances proches, en page d'entretien et au tableau de bord, et CI sur chaque PR. Affichage non contrôlé dans un navigateur.
+- PR 5 en production : alertes limitées aux échéances proches, CI sur chaque PR, frontend envoyé seulement si la CI réussit.
+- `main` est protégée : PR obligatoire, contrôles « Tests du backend » et « Lint et build du frontend » requis, administrateurs compris.
+- Mode sombre prêt sur `feat/mode-sombre`, à fusionner : suit le système par défaut, bouton dans la barre du haut et choix dans le profil. Contrôlé dans un navigateur avec une API factice, contrastes d'au moins 4,5:1 mesurés dans les deux thèmes.
+- Sur mobile, un montant comme « 312,40 € » dépasse de sa carte au tableau de bord.
 - Les fichiers `.env` de Carlog sont en 600 sur le serveur.
 
 ### Lu dans le code, non exécuté
@@ -39,13 +42,13 @@ Garder Carlog en ligne sur carlog.lucescomel.fr, d'abord pour l'usage personnel 
 - 2027-01-01 : relancer l'API avec PM2 pour rétablir le service.
 - 2027-01-01 : passer de PM2 à Passenger, pour que l'hébergeur relance l'application seul.
 - 2027-01-01 : alerter 1 000 km avant l'échéance kilométrique, et ajouter une CI/CD.
+- 2027-01-01 : protéger `main`, et ajouter un mode sombre.
 - 2027-01-01 : ordre des travaux : API, `DEPLOY.md`, puis ESLint et tests, avant toute nouvelle fonction.
 
 ### Recommandé, non validé
 
-- Protéger `main` sur GitHub : fusion par PR uniquement, CI verte obligatoire.
 - Effacer l'alerte d'une échéance quand un entretien plus récent du même type existe.
 
 ## Prochaine action
 
-Après fusion de la PR par Luc, vérifier le workflow et les alertes en production. Après quelques jours sans incident et avec son accord, retirer PM2 : `pm2 delete carlog-api && pm2 save --force && pm2 kill`.
+Après fusion du mode sombre par Luc, vérifier son déploiement, puis corriger le débordement des montants sur mobile s'il le souhaite. Après quelques jours sans incident et avec son accord, retirer PM2 : `pm2 delete carlog-api && pm2 save --force && pm2 kill`.

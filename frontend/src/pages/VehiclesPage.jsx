@@ -117,7 +117,7 @@ export default function VehiclesPage() {
 
 function VehicleCard({ vehicle, onEdit, onDelete }) {
   return (
-    <div className="card hover:shadow-md transition-shadow group">
+    <div className="card card-hover group">
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-primary-100 flex items-center justify-center">

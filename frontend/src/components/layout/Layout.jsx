@@ -4,7 +4,7 @@ import Topbar  from './Topbar';
 
 export default function Layout() {
   return (
-    <div className="flex h-screen bg-gray-50 overflow-hidden">
+    <div className="flex h-screen bg-page overflow-hidden">
       {/* Sidebar (desktop) */}
       <Sidebar />
       {/* Main content */}

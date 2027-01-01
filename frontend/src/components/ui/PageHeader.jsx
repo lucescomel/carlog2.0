@@ -9,7 +9,7 @@ export default function PageHeader({ title, subtitle, back, actions }) {
         {back && (
           <button
             onClick={() => navigate(back)}
-            className="w-8 h-8 flex items-center justify-center rounded-xl border border-gray-200 text-gray-500 hover:bg-gray-50 transition-colors flex-shrink-0"
+            className="w-8 h-8 flex items-center justify-center rounded-xl border border-line text-gray-500 hover:bg-gray-50 transition-colors flex-shrink-0"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
