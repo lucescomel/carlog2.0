@@ -33,6 +33,7 @@ const startApi = async () => {
   app.use('/api/stats', require('../src/routes/stats'));
   app.use('/api/vehicles', require('../src/routes/vehicles'));
   app.use('/api/vehicles/:vehicleId/trips', require('../src/routes/trips'));
+  app.use('/api/vehicles/:vehicleId/maintenance', require('../src/routes/maintenance'));
 
   const server = await new Promise((resolve) => {
     const s = app.listen(0, '127.0.0.1', () => resolve(s));

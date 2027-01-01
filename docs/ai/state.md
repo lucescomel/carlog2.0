@@ -17,10 +17,13 @@ Garder Carlog en ligne sur carlog.lucescomel.fr, d'abord pour l'usage personnel 
 - Le workflow envoie le frontend dans `~/public_html/carlog.lucescomel.fr`. Son premier essai a échoué sur une coupure réseau (`ECONNRESET`), le second a réussi.
 - `npm test`, `npm run lint` et `npm run build` réussissent en local. Le frontend n'a pas de tests.
 - `ecosystem.config.js` est modifié à la main sur le serveur : changer ce fichier dans le dépôt bloquerait `deploy.sh`.
+- Branche `feat/alertes-et-ci`, à fusionner : alertes limitées aux échéances proches, en page d'entretien et au tableau de bord, et CI sur chaque PR. Affichage non contrôlé dans un navigateur.
+- Les fichiers `.env` de Carlog sont en 600 sur le serveur.
 
 ### Lu dans le code, non exécuté
 
-- Les alertes d'entretien listent les lignes ayant un `next_mileage`, sans comparer au kilométrage du véhicule.
+- Le kilométrage d'un véhicule augmente avec les dépenses et les entretiens, pas avec les trajets : les alertes dépendent de sa mise à jour.
+- Une échéance reste en alerte après l'entretien suivant, tant que l'ancienne ligne garde sa date ou son kilométrage.
 
 ### Supposé
 
@@ -35,12 +38,14 @@ Garder Carlog en ligne sur carlog.lucescomel.fr, d'abord pour l'usage personnel 
 - 2027-01-01 : le tableau de bord inclut les véhicules partagés et exclut les véhicules supprimés.
 - 2027-01-01 : relancer l'API avec PM2 pour rétablir le service.
 - 2027-01-01 : passer de PM2 à Passenger, pour que l'hébergeur relance l'application seul.
+- 2027-01-01 : alerter 1 000 km avant l'échéance kilométrique, et ajouter une CI/CD.
 - 2027-01-01 : ordre des travaux : API, `DEPLOY.md`, puis ESLint et tests, avant toute nouvelle fonction.
 
 ### Recommandé, non validé
 
-- Comparer `next_mileage` au kilométrage du véhicule dans les alertes, avec un seuil à choisir par Luc.
+- Protéger `main` sur GitHub : fusion par PR uniquement, CI verte obligatoire.
+- Effacer l'alerte d'une échéance quand un entretien plus récent du même type existe.
 
 ## Prochaine action
 
-Après quelques jours sans incident et avec l'accord de Luc, retirer PM2 : `pm2 delete carlog-api && pm2 save --force && pm2 kill`. Ensuite, demander à Luc le seuil kilométrique voulu pour corriger les alertes d'entretien.
+Après fusion de la PR par Luc, vérifier le workflow et les alertes en production. Après quelques jours sans incident et avec son accord, retirer PM2 : `pm2 delete carlog-api && pm2 save --force && pm2 kill`.

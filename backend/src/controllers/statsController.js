@@ -1,4 +1,5 @@
 const db = require('../config/database');
+const { MAINTENANCE_DUE, MAINTENANCE_DUE_ORDER } = require('../utils/maintenanceAlerts');
 
 // Véhicules visibles par un utilisateur : actifs, possédés ou partagés avec lui.
 // Attend deux paramètres : [userId, userId]
@@ -149,13 +150,13 @@ exports.dashboard = async (req, res) => {
       [userId, userId]
     );
 
-    // Entretiens à venir (dans les 30 jours)
+    // Entretiens à prévoir (date ou kilométrage proche)
     const [upcomingMaintenance] = await db.execute(
       `SELECT m.*, v.brand, v.model, v.registration
        FROM maintenance m
        INNER JOIN vehicles v ON v.id = m.vehicle_id
-       WHERE ${ACCESSIBLE_VEHICLE} AND m.next_date IS NOT NULL AND m.next_date <= DATE_ADD(NOW(), INTERVAL 30 DAY)
-       ORDER BY m.next_date ASC LIMIT 5`,
+       WHERE ${ACCESSIBLE_VEHICLE} AND ${MAINTENANCE_DUE}
+       ORDER BY ${MAINTENANCE_DUE_ORDER} LIMIT 5`,
       [userId, userId]
     );
 

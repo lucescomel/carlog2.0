@@ -5,20 +5,37 @@ on:
     branches: [main]
     paths:
       - 'frontend/**'
+      - '.github/workflows/deploy-frontend.yml'
+  # Relance manuelle depuis l'onglet Actions
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Jamais deux envois FTP en même temps
+concurrency:
+  group: deploy-frontend
+  cancel-in-progress: false
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   build-and-deploy:
     name: Build Vite + FTP Deploy
+    needs: ci
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: frontend/package-lock.json
 
@@ -29,6 +46,8 @@ jobs:
         run: cd frontend && npm run build
 
       - name: Deploy via FTP
+        id: ftp
+        continue-on-error: true
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5
         with:
           server: ${{ secrets.FTP_HOST }}
@@ -43,3 +62,32 @@ jobs:
             **/.git*
             **/.git*/**
             **/node_modules/**
+
+      # Le serveur FTP coupe parfois la connexion (ECONNRESET)
+      - name: Deploy via FTP (second essai)
+        if: steps.ftp.outcome == 'failure'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_HOST }}
+          username: ${{ secrets.FTP_USER }}
+          password: ${{ secrets.FTP_PASS }}
+          local-dir: ./frontend/dist/
+          server-dir: /public_html/carlog.lucescomel.fr/
+          dangerous-clean-slate: false
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+
+      - name: Vérifier que le site sert la nouvelle version
+        run: |
+          attendu=$(grep -oE 'assets/index-[^"]+\.js' frontend/dist/index.html)
+          for essai in 1 2 3 4 5; do
+            if curl -fsS --max-time 15 https://carlog.lucescomel.fr/ | grep -qF "$attendu"; then
+              echo "En ligne : $attendu"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::Le site ne sert pas $attendu"
+          exit 1
