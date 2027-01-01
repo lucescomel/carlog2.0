@@ -32,8 +32,9 @@ Carlog : application web de suivi de véhicules (trajets, dépenses, entretiens,
 | `backend/` | API Node.js ≥ 18, Express 4, MySQL via `mysql2`, CommonJS. `routes/` valide (express-validator), `controllers/` contient le SQL |
 | `frontend/` | React 18, Vite 5, Tailwind 3, React Query, react-hook-form, Recharts, modules ES |
 | `database/schema.sql` | Schéma complet, sans outil de migration |
-| `frontend/public/proxy.php` | En production, relaie `/api/*` vers Node sur `127.0.0.1:3001` |
-| `deploy.sh`, `ecosystem.config.js` | Déploiement du backend et configuration PM2 |
+| `passenger.cjs` | Point d'entrée de l'API sous Passenger |
+| `frontend/public/` | `.htaccess` dirige `/api` vers Passenger s'il est activé, sinon vers `proxy.php` et PM2 (port 3001) |
+| `deploy.sh`, `ecosystem.config.js` | Déploiement du backend, et configuration PM2 de repli |
 
 ### Commandes
 
@@ -67,7 +68,7 @@ Variables attendues dans `backend/.env` (non versionné, modèle dans `backend/.
 **Un push ou une fusion sur `main` peut déployer en production**, même pour de la documentation :
 
 - frontend : GitHub Actions construit et envoie par FTP si `frontend/**` change ;
-- backend : `deploy.sh`, prévu pour un cron toutes les 5 minutes, tire `main` et redémarre PM2 à chaque nouveau commit. Détails et dépannage dans `DEPLOY.md`.
+- backend : un cron met à jour le code toutes les 5 minutes et relance l'application. Détails, bascule et dépannage dans `DEPLOY.md`.
 
 Ne pousse pas sur `main`, ne fusionne pas, ne déploie pas, n'ajoute pas de dépendance et ne modifie pas de secret sans l'accord de Luc. Le dépôt est public : rien de sensible dans les fichiers, commits ou PR.
 

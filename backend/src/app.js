@@ -1,10 +1,11 @@
-require('dotenv').config();
+const path         = require('path');
+// Chemin explicite : le dossier de lancement change entre npm, PM2 et Passenger
+require('dotenv').config({ path: path.join(__dirname, '../.env') });
 const express      = require('express');
 const cors         = require('cors');
 const helmet       = require('helmet');
 const cookieParser = require('cookie-parser');
 const rateLimit    = require('express-rate-limit');
-const path         = require('path');
 
 const authRoutes        = require('./routes/auth');
 const vehicleRoutes     = require('./routes/vehicles');

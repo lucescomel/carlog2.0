@@ -1,44 +1,60 @@
 #!/bin/bash
 # ============================================================
 # deploy.sh — Backend Carlog
-# Appelé par le cron job cPanel toutes les 5 minutes
+# Appelé par le cron cPanel toutes les 5 minutes, depuis le dépôt :
+# */5 * * * * /bin/bash $HOME/carlog/carlog2.0/deploy.sh
 # ============================================================
+set -euo pipefail
 
-# Charger nvm pour avoir accès à node, npm, pm2
-export NVM_DIR="$HOME/.nvm"
-[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+REPO="${CARLOG_REPO:-$HOME/carlog/carlog2.0}"
+LOG="${CARLOG_LOG:-$HOME/logs/deploy.log}"
 
-REPO="$HOME/carlog/carlog2.0"
-LOG="$HOME/logs/deploy.log"
+log() { echo "[$(date)] $*"; }
 
-mkdir -p "$HOME/logs"
-
-cd "$REPO" || { echo "[$(date)] ERROR: repo introuvable" >> "$LOG"; exit 1; }
-
-# Snapshot du commit actuel
-BEFORE=$(git rev-parse HEAD)
-
-# Pull silencieux
-git pull origin main --quiet 2>> "$LOG"
-
-AFTER=$(git rev-parse HEAD)
-
-# Si rien n'a changé → on s'arrête
-if [ "$BEFORE" = "$AFTER" ]; then
-    echo "[$(date)] Aucun changement." >> "$LOG"
-    exit 0
-fi
-
-echo "[$(date)] Nouveaux commits détectés ($BEFORE → $AFTER), déploiement..." >> "$LOG"
-
-# Installer les dépendances backend si package.json a changé
-if git diff --name-only "$BEFORE" "$AFTER" | grep -q "backend/package"; then
-    echo "[$(date)] package.json modifié, npm install..." >> "$LOG"
-    cd backend && npm install --production --silent 2>> "$LOG"
+main() {
     cd "$REPO"
-fi
+    mkdir -p tmp
 
-# Redémarrer PM2
-pm2 restart carlog-api >> "$LOG" 2>&1
+    # Éviter deux déploiements simultanés
+    exec 9>tmp/deploy.lock
+    flock -n 9 || exit 0
 
-echo "[$(date)] Déploiement terminé." >> "$LOG"
+    git fetch --quiet origin main
+
+    # Dernier commit déployé avec succès : un échec est donc retenté au passage suivant
+    local deployed target
+    deployed=$(cat tmp/deployed-commit 2>/dev/null || true)
+    target=$(git rev-parse origin/main)
+    [ "$deployed" = "$target" ] && exit 0
+
+    log "Déploiement de $target (précédent : ${deployed:-inconnu})"
+    git merge --quiet --ff-only origin/main
+
+    # nvm fournit npm et pm2, absents du PATH de cron
+    export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+    set +eu
+    [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+    set -eu
+
+    if [ -z "$deployed" ] || ! git diff --quiet "$deployed" "$target" -- backend/package.json backend/package-lock.json; then
+        log "Installation des dépendances du backend"
+        npm install --prefix backend --omit=dev --no-audit --no-fund --silent
+    fi
+
+    node --check backend/src/app.js
+
+    # Passenger relance l'application à la requête suivante
+    touch tmp/restart.txt
+
+    # Transition : redémarrer PM2 seulement si son démon tourne encore
+    if pgrep -u "$(id -u)" -f 'PM2 .*God Daemon' > /dev/null; then
+        pm2 restart carlog-api 9>&-
+    fi
+
+    echo "$target" > tmp/deployed-commit
+    log "Déploiement terminé"
+}
+
+mkdir -p "$(dirname "$LOG")"
+trap 'code=$?; [ "$code" -eq 0 ] || log "ERREUR : déploiement interrompu (code $code)" >> "$LOG"' EXIT
+main >> "$LOG" 2>&1

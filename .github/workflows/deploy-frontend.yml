@@ -35,7 +35,8 @@ jobs:
           username: ${{ secrets.FTP_USER }}
           password: ${{ secrets.FTP_PASS }}
           local-dir: ./frontend/dist/
-          server-dir: /carlog.lucescomel.fr/
+          # Racine web du sous-domaine dans cPanel, relative au dossier personnel
+          server-dir: /public_html/carlog.lucescomel.fr/
           # Ne supprime pas les fichiers absents du dist (sécurité)
           dangerous-clean-slate: false
           exclude: |
