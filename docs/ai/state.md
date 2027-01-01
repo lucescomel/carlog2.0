@@ -19,8 +19,8 @@ Garder Carlog en ligne sur carlog.lucescomel.fr, d'abord pour l'usage personnel 
 - `ecosystem.config.js` est modifié à la main sur le serveur : changer ce fichier dans le dépôt bloquerait `deploy.sh`.
 - PR 5 en production : alertes limitées aux échéances proches, CI sur chaque PR, frontend envoyé seulement si la CI réussit.
 - `main` est protégée : PR obligatoire, contrôles « Tests du backend » et « Lint et build du frontend » requis, administrateurs compris.
-- PR 6 fusionnée, mode sombre : suit le système par défaut, bouton dans la barre du haut et choix dans le profil. Contrôlé dans un navigateur avec une API factice, contrastes d'au moins 4,5:1 mesurés dans les deux thèmes.
-- Débordement des montants sur mobile corrigé sur `fix/debordement-mobile`, à fusionner, mesuré de 320 à 1920 px.
+- PR 6 en production, mode sombre : suit le système par défaut, bouton dans la barre du haut et choix dans le profil. Contrôlé dans un navigateur avec une API factice, contrastes d'au moins 4,5:1 mesurés dans les deux thèmes.
+- PR 7 en production : les montants ne débordent plus des cartes, mesuré en local de 320 à 1920 px.
 - Les fichiers `.env` de Carlog sont en 600 sur le serveur.
 
 ### Lu dans le code, non exécuté
@@ -51,4 +51,4 @@ Garder Carlog en ligne sur carlog.lucescomel.fr, d'abord pour l'usage personnel 
 
 ## Prochaine action
 
-Après fusion de `fix/debordement-mobile` par Luc, vérifier son déploiement. Après quelques jours sans incident et avec son accord, retirer PM2 : `pm2 delete carlog-api && pm2 save --force && pm2 kill`.
+Aucun développement en cours. Après quelques jours sans incident et avec son accord, retirer PM2 : `pm2 delete carlog-api && pm2 save --force && pm2 kill`.
