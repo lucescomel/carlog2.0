@@ -150,6 +150,9 @@ export default function MaintenancePage() {
                 {a.next_date && (
                   <p className="text-xs text-amber-700 mt-0.5">Prévu le {formatDate(a.next_date)}</p>
                 )}
+                {a.next_mileage && (
+                  <p className="text-xs text-amber-700 mt-0.5">Prévu à {formatKm(a.next_mileage)}</p>
+                )}
               </div>
             </div>
           ))}

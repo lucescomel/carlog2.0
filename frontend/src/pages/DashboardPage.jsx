@@ -121,6 +121,11 @@ export default function DashboardPage() {
                         Prévu le {formatDate(m.next_date)}
                       </p>
                     )}
+                    {m.next_mileage && (
+                      <p className="text-xs text-amber-600 font-medium mt-0.5">
+                        Prévu à {formatKm(m.next_mileage)}
+                      </p>
+                    )}
                   </div>
                 </div>
               ))}

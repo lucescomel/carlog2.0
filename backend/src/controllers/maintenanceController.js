@@ -1,5 +1,6 @@
 const { validationResult } = require('express-validator');
 const db = require('../config/database');
+const { MAINTENANCE_DUE, MAINTENANCE_DUE_ORDER } = require('../utils/maintenanceAlerts');
 
 // GET /api/vehicles/:vehicleId/maintenance
 exports.list = async (req, res) => {
@@ -27,13 +28,11 @@ exports.list = async (req, res) => {
 
     // Alertes entretiens à venir
     const [alerts] = await db.execute(
-      `SELECT id, type, description, next_date, next_mileage
-       FROM maintenance
-       WHERE vehicle_id = ? AND (
-         (next_date IS NOT NULL AND next_date <= DATE_ADD(NOW(), INTERVAL 30 DAY))
-         OR (next_mileage IS NOT NULL)
-       )
-       ORDER BY next_date ASC LIMIT 5`,
+      `SELECT m.id, m.type, m.description, m.next_date, m.next_mileage
+       FROM maintenance m
+       INNER JOIN vehicles v ON v.id = m.vehicle_id
+       WHERE m.vehicle_id = ? AND ${MAINTENANCE_DUE}
+       ORDER BY ${MAINTENANCE_DUE_ORDER} LIMIT 5`,
       [vehicleId]
     );
 

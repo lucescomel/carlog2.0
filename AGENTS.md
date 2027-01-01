@@ -59,6 +59,7 @@ Variables attendues dans `backend/.env` (non versionné, modèle dans `backend/.
 - SQL paramétré avec `?`. Seule exception : `LIMIT` et `OFFSET`, interpolés après `parseInt`.
 - Un véhicule se supprime logiquement (`is_active = 0`) ; trajets, dépenses et entretiens sont réellement supprimés.
 - Le tableau de bord couvre les véhicules actifs, possédés ou partagés (`ACCESSIBLE_VEHICLE` dans `statsController.js`).
+- Un entretien est à prévoir 30 jours avant sa date ou 1 000 km avant son échéance (`backend/src/utils/maintenanceAlerts.js`).
 - Les coûts totaux additionnent `expenses.amount` et `maintenance.cost`.
 - Côté frontend, les appels HTTP passent par `frontend/src/services/api.js`, qui gère le jeton et son renouvellement.
 - Une valeur d'énumération (catégorie, type, carburant) existe à la fois dans le schéma, les routes et le frontend : modifie-les ensemble.
@@ -67,8 +68,8 @@ Variables attendues dans `backend/.env` (non versionné, modèle dans `backend/.
 
 **Un push ou une fusion sur `main` peut déployer en production**, même pour de la documentation :
 
-- frontend : GitHub Actions construit et envoie par FTP si `frontend/**` change ;
-- backend : un cron met à jour le code toutes les 5 minutes et relance l'application. Détails, bascule et dépannage dans `DEPLOY.md`.
+- frontend : si `frontend/**` change, GitHub Actions lance la CI, construit et envoie par FTP ;
+- backend : un cron met à jour le code toutes les 5 minutes et relance l'application, **sans attendre la CI** : ne propose une fusion que si la CI de la PR est verte. Détails, bascule et dépannage dans `DEPLOY.md`.
 
 Ne pousse pas sur `main`, ne fusionne pas, ne déploie pas, n'ajoute pas de dépendance et ne modifie pas de secret sans l'accord de Luc. Le dépôt est public : rien de sensible dans les fichiers, commits ou PR.
 

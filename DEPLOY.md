@@ -13,7 +13,7 @@ Navigateur
              └─ sinon : proxy.php ─> PM2, 127.0.0.1:3001 ─> MySQL
 
 push ou fusion sur main
-  ├─ si frontend/** change : GitHub Actions ─> build Vite ─> FTP
+  ├─ si frontend/** change : GitHub Actions ─> CI ─> build Vite ─> FTP
   └─ cron cPanel, toutes les 5 min : deploy.sh ─> git ─> npm si besoin ─> relance
 ```
 
@@ -98,9 +98,18 @@ Prérequis : `passenger.cjs`, `deploy.sh` et le nouveau `frontend/public/.htacce
 - Il relance Passenger avec `tmp/restart.txt`, et PM2 si son démon tourne encore. Passenger prend le fichier en compte à la requête suivante, après une dizaine de secondes (13 s mesurées).
 - Pour forcer un déploiement complet : supprimer `tmp/deployed-commit`.
 
-## 4. Frontend : GitHub Actions et FTP
+## 4. CI/CD : GitHub Actions
 
-`.github/workflows/deploy-frontend.yml` construit `frontend/` et envoie `dist/` dans `/public_html/carlog.lucescomel.fr/`, la racine web déclarée dans cPanel. L'ancien dossier `~/carlog.lucescomel.fr`, utilisé par erreur jusqu'à la PR 2, n'est pas servi. Le build inclut `.htaccess` et `proxy.php`, placés dans `frontend/public/`.
+| Workflow | Déclenchement | Rôle |
+|---|---|---|
+| `ci.yml` | chaque PR, chaque push sur `main` | tests du backend, lint et build du frontend |
+| `deploy-frontend.yml` | push sur `main` modifiant `frontend/**`, ou relance manuelle | CI, build, envoi FTP, puis contrôle du site |
+
+- Le frontend n'est envoyé que si la CI réussit. Un second essai est fait si le FTP coupe la connexion, et le workflow échoue si le site ne sert pas la nouvelle version.
+- **Le backend n'attend pas la CI** : `deploy.sh` déploie tout nouveau commit de `main` en 5 minutes au plus. Il faut donc attendre que la CI de la PR soit verte avant de fusionner.
+- Un push sur une autre branche ne déploie rien.
+
+Le build est envoyé dans `/public_html/carlog.lucescomel.fr/`, la racine web déclarée dans cPanel. Il inclut `.htaccess` et `proxy.php`, placés dans `frontend/public/`. L'ancien dossier `~/carlog.lucescomel.fr`, utilisé par erreur jusqu'à la PR 2, n'est pas servi.
 
 Secrets du dépôt : `FTP_HOST`, `FTP_USER`, `FTP_PASS`. Les anciens fichiers du serveur ne sont pas supprimés.
 
