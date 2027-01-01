@@ -61,6 +61,7 @@ Variables attendues dans `backend/.env` (non versionné, modèle dans `backend/.
 - Le tableau de bord couvre les véhicules actifs, possédés ou partagés (`ACCESSIBLE_VEHICLE` dans `statsController.js`).
 - Un entretien est à prévoir 30 jours avant sa date ou 1 000 km avant son échéance (`backend/src/utils/maintenanceAlerts.js`).
 - Les coûts totaux additionnent `expenses.amount` et `maintenance.cost`.
+- Les couleurs viennent des variables de `frontend/src/theme.css`, déclarées dans `tailwind.config.js` et inversées en sombre : pas de variante `dark:`, de `bg-white` ni de gris en dur. Surfaces : `bg-surface` ; boutons pleins : `bg-accent`, `bg-danger` ; bordures : `border-card`, `border-line`, `border-control`. Une nouvelle nuance s'ajoute dans les deux thèmes.
 - Côté frontend, les appels HTTP passent par `frontend/src/services/api.js`, qui gère le jeton et son renouvellement.
 - Une valeur d'énumération (catégorie, type, carburant) existe à la fois dans le schéma, les routes et le frontend : modifie-les ensemble.
 

@@ -20,6 +20,15 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
 } from 'recharts';
 
+// Styles des graphiques, liés aux variables du thème
+const CHART_TICK = { fontSize: 11, fill: 'rgb(var(--gray-500))' };
+const CHART_TOOLTIP = {
+  contentStyle: { backgroundColor: 'rgb(var(--surface))', border: '1px solid var(--border)', borderRadius: 8 },
+  labelStyle:   { color: 'rgb(var(--gray-900))' },
+  itemStyle:    { color: 'rgb(var(--gray-700))' },
+  cursor:       { fill: 'rgb(var(--gray-100))' },
+};
+
 export default function VehicleDetailPage() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -120,7 +129,7 @@ export default function VehicleDetailPage() {
           { to: `/vehicles/${id}/maintenance`, icon: Wrench,  label: 'Entretien',  color: 'text-green-600 bg-green-50' },
         ].map(({ to, icon: Icon, label, color }) => (
           <Link key={to} to={to}
-            className="card flex flex-col items-center gap-2 py-5 hover:shadow-md transition-shadow cursor-pointer text-center">
+            className="card flex flex-col items-center gap-2 py-5 card-hover cursor-pointer text-center">
             <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${color}`}>
               <Icon className="w-5 h-5" />
             </div>
@@ -136,7 +145,7 @@ export default function VehicleDetailPage() {
         <select
           value={year}
           onChange={e => setYear(+e.target.value)}
-          className="text-sm border border-gray-200 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-500"
+          className="text-sm text-gray-900 bg-surface border border-control rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary-500"
         >
           {years.map(y => <option key={y} value={y}>{y}</option>)}
         </select>
@@ -156,11 +165,11 @@ export default function VehicleDetailPage() {
           <h3 className="font-medium text-gray-900 mb-4">Dépenses mensuelles ({year})</h3>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={monthlyData} margin={{ top: 0, right: 0, bottom: 0, left: -20 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-              <XAxis dataKey="name" tick={{ fontSize: 11 }} />
-              <YAxis tick={{ fontSize: 11 }} />
-              <Tooltip formatter={(v) => `${v.toFixed(2)} €`} />
-              <Bar dataKey="dépenses" fill="#3b82f6" radius={[4,4,0,0]} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--border-card)" />
+              <XAxis dataKey="name" tick={CHART_TICK} stroke="var(--border)" />
+              <YAxis tick={CHART_TICK} stroke="var(--border)" />
+              <Tooltip {...CHART_TOOLTIP} formatter={(v) => `${v.toFixed(2)} €`} />
+              <Bar dataKey="dépenses" fill="var(--chart-bar)" radius={[4,4,0,0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -171,12 +180,12 @@ export default function VehicleDetailPage() {
           {expensesPieData.length > 0 ? (
             <ResponsiveContainer width="100%" height={220}>
               <PieChart>
-                <Pie data={expensesPieData} cx="50%" cy="50%" outerRadius={80} dataKey="value" label={({ name, percent }) => `${name} ${(percent*100).toFixed(0)}%`}>
+                <Pie data={expensesPieData} cx="50%" cy="50%" outerRadius={80} stroke="rgb(var(--surface))" dataKey="value" label={({ name, percent }) => `${name} ${(percent*100).toFixed(0)}%`}>
                   {expensesPieData.map((entry, i) => (
                     <Cell key={i} fill={entry.color} />
                   ))}
                 </Pie>
-                <Tooltip formatter={(v) => `${parseFloat(v).toFixed(2)} €`} />
+                <Tooltip {...CHART_TOOLTIP} formatter={(v) => `${parseFloat(v).toFixed(2)} €`} />
               </PieChart>
             </ResponsiveContainer>
           ) : (

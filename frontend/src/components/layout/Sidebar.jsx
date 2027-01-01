@@ -22,11 +22,11 @@ export default function Sidebar() {
   return (
     <>
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex w-64 flex-shrink-0 bg-white border-r border-gray-100 flex-col">
+      <aside className="hidden md:flex w-64 flex-shrink-0 bg-surface border-r border-card flex-col">
         {/* Logo */}
-        <div className="h-16 flex items-center px-6 border-b border-gray-100">
+        <div className="h-16 flex items-center px-6 border-b border-card">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 bg-primary-600 rounded-lg flex items-center justify-center">
+            <div className="w-8 h-8 bg-accent rounded-lg flex items-center justify-center">
               <Car className="w-4 h-4 text-white" />
             </div>
             <span className="text-lg font-bold text-gray-900">Carlog</span>
@@ -55,7 +55,7 @@ export default function Sidebar() {
         </nav>
 
         {/* User + Logout */}
-        <div className="p-3 border-t border-gray-100">
+        <div className="p-3 border-t border-card">
           <div className="flex items-center gap-3 px-3 py-2 rounded-xl mb-1">
             <div className="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
               <span className="text-xs font-semibold text-primary-700">
@@ -80,7 +80,7 @@ export default function Sidebar() {
       </aside>
 
       {/* Mobile Bottom Nav */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-gray-100 z-50">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-card z-50">
         <div className="flex items-center">
           {NAV.map(({ to, icon: Icon, label, exact }) => (
             <NavLink

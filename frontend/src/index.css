@@ -1,3 +1,5 @@
+@import './theme.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -8,40 +10,54 @@
   }
   body {
     font-family: 'Inter', system-ui, sans-serif;
-    @apply text-gray-900;
+    @apply bg-page text-gray-900;
   }
 }
 
 @layer components {
   .card {
-    @apply bg-white rounded-2xl shadow-sm border border-gray-100 p-6;
+    @apply bg-surface rounded-2xl shadow-sm border border-card p-6;
+  }
+  .card-hover {
+    transition: box-shadow 150ms, border-color 150ms;
+  }
+  .card-hover:hover {
+    border-color: var(--border-hover);
+    box-shadow: var(--shadow-md);
+  }
+  .auth-bg {
+    background: linear-gradient(to bottom right, var(--auth-from), var(--auth-to));
+    background: linear-gradient(to bottom right in oklch, var(--auth-from), var(--auth-to));
   }
   .input-base {
-    @apply w-full px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-gray-900
+    @apply w-full px-4 py-2.5 rounded-xl border border-control bg-surface text-gray-900
            placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500
            focus:border-transparent transition-all text-sm;
   }
   .btn-primary {
-    @apply inline-flex items-center gap-2 px-4 py-2.5 bg-primary-600 text-white
-           rounded-xl font-medium text-sm hover:bg-primary-700 active:bg-primary-800
+    @apply inline-flex items-center gap-2 px-4 py-2.5 bg-accent text-white
+           rounded-xl font-medium text-sm hover:bg-accent-hover active:bg-accent-active
            transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2
            disabled:opacity-50 disabled:cursor-not-allowed;
   }
   .btn-secondary {
-    @apply inline-flex items-center gap-2 px-4 py-2.5 bg-white text-gray-700
-           rounded-xl font-medium text-sm border border-gray-200
+    @apply inline-flex items-center gap-2 px-4 py-2.5 bg-surface text-gray-700
+           rounded-xl font-medium text-sm border border-line
            hover:bg-gray-50 active:bg-gray-100
            transition-colors focus:outline-none focus:ring-2 focus:ring-gray-300;
   }
   .btn-danger {
-    @apply inline-flex items-center gap-2 px-4 py-2.5 bg-red-600 text-white
-           rounded-xl font-medium text-sm hover:bg-red-700
+    @apply inline-flex items-center gap-2 px-4 py-2.5 bg-danger text-white
+           rounded-xl font-medium text-sm hover:bg-danger-hover
            transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2;
   }
   .badge {
     @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
   }
 }
+
+/* Recharts colore ces libellés comme les parts, illisible selon le thème */
+.recharts-pie-label-text { fill: rgb(var(--gray-700)); }
 
 /* Scrollbar personnalisée */
 ::-webkit-scrollbar { width: 6px; height: 6px; }

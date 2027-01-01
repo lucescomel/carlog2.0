@@ -1,12 +1,20 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useMutation } from '@tanstack/react-query';
-import { User, Lock, Save, CheckCircle } from 'lucide-react';
+import { User, Lock, Save, CheckCircle, Sun, Moon, Monitor } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useTheme } from '../context/ThemeContext';
 import { authApi } from '../services/api';
 import PageHeader from '../components/ui/PageHeader';
 
+const THEMES = [
+  { value: 'light',  label: 'Clair',   icon: Sun },
+  { value: 'dark',   label: 'Sombre',  icon: Moon },
+  { value: 'system', label: 'Système', icon: Monitor },
+];
+
 export default function ProfilePage() {
+  const { choice, setChoice } = useTheme();
   const { user, updateUser } = useAuth();
   const [profileSuccess, setProfileSuccess] = useState(false);
   const [pwdSuccess, setPwdSuccess]         = useState(false);
@@ -124,8 +132,31 @@ export default function ProfilePage() {
         </form>
       </div>
 
+      {/* Apparence */}
+      <div className="card">
+        <h2 id="theme-label" className="font-semibold text-gray-900 mb-[13px]">Apparence</h2>
+        <div role="group" aria-labelledby="theme-label" className="grid grid-cols-3 gap-[5px] p-[5px] rounded-[13px] bg-gray-100">
+          {THEMES.map(({ value, label, icon: Icon }) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={choice === value}
+              onClick={() => setChoice(value)}
+              className={`h-[55px] flex items-center justify-center gap-[8px] rounded-[8px] text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary-500 ${
+                choice === value
+                  ? 'bg-surface text-primary-700'
+                  : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              <Icon size={21} strokeWidth={1.5} absoluteStrokeWidth />
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
       {/* Compte */}
-      <div className="card border border-gray-100">
+      <div className="card border border-card">
         <h2 className="font-semibold text-gray-900 mb-1">Compte créé le</h2>
         <p className="text-sm text-gray-500">{user?.created_at ? new Date(user.created_at).toLocaleDateString('fr-FR', { dateStyle: 'long' }) : '—'}</p>
       </div>

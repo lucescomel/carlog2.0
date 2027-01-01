@@ -76,7 +76,7 @@ export default function DashboardPage() {
           {data?.recentExpenses?.length > 0 ? (
             <div className="space-y-3">
               {data.recentExpenses.map(e => (
-                <div key={e.id} className="flex items-center justify-between py-2 border-b border-gray-50 last:border-0">
+                <div key={e.id} className="flex items-center justify-between py-2 border-b border-card last:border-0">
                   <div className="flex items-center gap-3 min-w-0">
                     <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center flex-shrink-0">
                       <Wallet className="w-4 h-4 text-gray-500" />
@@ -107,7 +107,7 @@ export default function DashboardPage() {
           {data?.upcomingMaintenance?.length > 0 ? (
             <div className="space-y-3">
               {data.upcomingMaintenance.map(m => (
-                <div key={m.id} className="flex items-start gap-3 py-2 border-b border-gray-50 last:border-0">
+                <div key={m.id} className="flex items-start gap-3 py-2 border-b border-card last:border-0">
                   <div className="w-8 h-8 rounded-lg bg-amber-50 flex items-center justify-center flex-shrink-0 mt-0.5">
                     <AlertTriangle className="w-4 h-4 text-amber-500" />
                   </div>
@@ -144,7 +144,7 @@ export default function DashboardPage() {
 
       {/* Quick actions si pas de véhicules */}
       {data?.vehicle_count === 0 && (
-        <div className="card border-dashed border-2 border-gray-200 bg-gray-50 flex flex-col items-center py-10">
+        <div className="card border-dashed border-2 border-line bg-gray-50 flex flex-col items-center py-10">
           <div className="w-14 h-14 bg-primary-100 rounded-2xl flex items-center justify-center mb-4">
             <Car className="w-7 h-7 text-primary-600" />
           </div>
