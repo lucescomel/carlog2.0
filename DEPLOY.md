@@ -45,7 +45,7 @@ En production : `NODE_ENV=production`, `FRONTEND_URL=https://carlog.lucescomel.f
 
 ### Basculer vers Passenger
 
-Prérequis : `passenger.cjs`, `deploy.sh` et le nouveau `frontend/public/.htaccess` sont fusionnés sur `main`, le workflow du frontend a réussi et `~/carlog/carlog2.0/passenger.cjs` existe sur le serveur. PM2 continue de servir l'API tant que l'étape 2 n'est pas faite.
+Prérequis : `passenger.cjs`, `deploy.sh` et le nouveau `frontend/public/.htaccess` sont fusionnés sur `main`, le workflow du frontend a réussi, `~/public_html/carlog.lucescomel.fr/.htaccess` mentionne Passenger et `~/carlog/carlog2.0/passenger.cjs` existe sur le serveur. PM2 continue de servir l'API tant que l'étape 2 n'est pas faite.
 
 1. Dans cPanel → Tâches cron, remplacer `/home/wubo8435/deploy.sh` par le script versionné :
 
@@ -82,7 +82,7 @@ Prérequis : `passenger.cjs`, `deploy.sh` et le nouveau `frontend/public/.htacce
 ### Revenir à PM2
 
 1. Détruire l'application dans cPanel → Setup Node.js App.
-2. Supprimer ou vider `~/carlog.lucescomel.fr/api/.htaccess` s'il reste : `/api` repasse par `proxy.php`.
+2. Supprimer ou vider `~/public_html/carlog.lucescomel.fr/api/.htaccess` s'il reste : `/api` repasse par `proxy.php`.
 3. Si PM2 a été arrêté, depuis `~/carlog/carlog2.0` : `pm2 start ecosystem.config.js --env production`.
 
 `ecosystem.config.js` est modifié à la main sur le serveur (`cwd`). Le changer dans le dépôt bloquerait `git merge` dans `deploy.sh` tant que cette modification locale existe.
@@ -96,7 +96,7 @@ Prérequis : `passenger.cjs`, `deploy.sh` et le nouveau `frontend/public/.htacce
 
 ## 4. Frontend : GitHub Actions et FTP
 
-`.github/workflows/deploy-frontend.yml` construit `frontend/` et envoie `dist/` dans `/carlog.lucescomel.fr/`. Le build inclut `.htaccess` et `proxy.php`, placés dans `frontend/public/`.
+`.github/workflows/deploy-frontend.yml` construit `frontend/` et envoie `dist/` dans `/public_html/carlog.lucescomel.fr/`, la racine web déclarée dans cPanel. L'ancien dossier `~/carlog.lucescomel.fr`, utilisé par erreur jusqu'à la PR 2, n'est pas servi. Le build inclut `.htaccess` et `proxy.php`, placés dans `frontend/public/`.
 
 Secrets du dépôt : `FTP_HOST`, `FTP_USER`, `FTP_PASS`. Les anciens fichiers du serveur ne sont pas supprimés.
 
