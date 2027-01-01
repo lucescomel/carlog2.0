@@ -14,7 +14,7 @@ Garder Carlog en ligne sur carlog.lucescomel.fr, d'abord pour l'usage personnel 
 - **La panne peut revenir** : le démon PM2 avait disparu et rien ne le relance. Le cron exécute `~/deploy.sh`, une ancienne copie sans chargement de nvm : `pm2 : commande introuvable`, puis « Déploiement terminé » malgré l'échec. Le cron met bien à jour le code.
 - Le serveur n'a pas redémarré depuis janvier 2026 : ce n'est pas la cause de la panne.
 - Les deux autres applications Node du compte tournent avec Passenger, pas avec PM2.
-- Tableau de bord corrigé sur la branche `fix/fiabilisation-carlog` : véhicules partagés inclus, véhicules supprimés exclus. Requêtes contrôlées sur SQLite, pas sur MySQL.
+- PR 2 fusionnée : frontend déployé par FTP et code du backend à jour sur le serveur (`e691fc6`), mais **backend non redémarré**. La correction du tableau de bord (véhicules partagés inclus, supprimés exclus) n'est donc pas active. Requêtes contrôlées sur SQLite, pas sur MySQL.
 - `npm test` (authentification, droits d'accès, tableau de bord), `npm run lint` et `npm run build` réussissent en local.
 - `DEPLOY.md` décrit maintenant le déploiement du dépôt : FTP, `deploy.sh`, `proxy.php`.
 - Le dépôt du serveur est dans `~/carlog/carlog2.0`. `ecosystem.config.js` y est modifié à la main pour corriger `cwd` : changer ce fichier dans le dépôt bloquerait le `git pull` du cron.
@@ -46,4 +46,4 @@ Garder Carlog en ligne sur carlog.lucescomel.fr, d'abord pour l'usage personnel 
 
 ## Prochaine action
 
-Fusion par Luc des PR 2 puis Passenger, puis bascule selon le § 3 de `DEPLOY.md` : cron, création de l'application dans cPanel, vérification. PM2 reste actif pendant la bascule et sert de repli.
+Redémarrer le backend (`pm2 restart carlog-api`) avec l'accord de Luc pour activer la PR 2. Après fusion de la PR 3 par Luc, faire la bascule selon le § 3 de `DEPLOY.md` : cron, création de l'application dans cPanel, vérification. PM2 reste actif pendant la bascule et sert de repli.
