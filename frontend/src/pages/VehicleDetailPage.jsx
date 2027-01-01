@@ -3,7 +3,7 @@ import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   Car, MapPin, Wallet, Wrench, Share2, Settings, Trash2,
-  Plus, X, BarChart2, ChevronRight, Users,
+  X, BarChart2, ChevronRight, Users,
 } from 'lucide-react';
 import { vehiclesApi, statsApi } from '../services/api';
 import PageHeader    from '../components/ui/PageHeader';
@@ -12,12 +12,12 @@ import ConfirmDialog from '../components/ui/ConfirmDialog';
 import VehicleForm   from '../components/forms/VehicleForm';
 import StatCard      from '../components/ui/StatCard';
 import {
-  formatKm, formatCurrency, formatDate, FUEL_LABELS,
+  formatKm, formatCurrency, FUEL_LABELS,
   EXPENSE_COLORS, EXPENSE_LABELS, MONTH_NAMES,
 } from '../utils/formatters';
 import {
   PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Legend,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid,
 } from 'recharts';
 
 export default function VehicleDetailPage() {

@@ -1,5 +1,12 @@
 const db = require('../config/database');
 
+// Véhicules visibles par un utilisateur : actifs, possédés ou partagés avec lui.
+// Attend deux paramètres : [userId, userId]
+const ACCESSIBLE_VEHICLE = `v.is_active = 1 AND (
+           v.owner_id = ?
+           OR EXISTS (SELECT 1 FROM vehicle_shares vs WHERE vs.vehicle_id = v.id AND vs.shared_with_id = ?)
+         )`;
+
 // GET /api/vehicles/:vehicleId/stats
 exports.vehicleStats = async (req, res) => {
   const { vehicleId } = req.vehicleAccess;
@@ -102,8 +109,8 @@ exports.dashboard = async (req, res) => {
   try {
     // Nombre de véhicules
     const [[{ vehicle_count }]] = await db.execute(
-      `SELECT COUNT(*) AS vehicle_count FROM vehicles
-       WHERE owner_id = ? AND is_active = 1`, [userId]
+      `SELECT COUNT(*) AS vehicle_count FROM vehicles v
+       WHERE ${ACCESSIBLE_VEHICLE}`, [userId, userId]
     );
 
     // Total dépenses du mois courant — expenses + maintenance
@@ -112,15 +119,15 @@ exports.dashboard = async (req, res) => {
          SELECT e.amount
          FROM expenses e
          INNER JOIN vehicles v ON v.id = e.vehicle_id
-         WHERE v.owner_id = ? AND YEAR(e.date) = YEAR(NOW()) AND MONTH(e.date) = MONTH(NOW())
+         WHERE ${ACCESSIBLE_VEHICLE} AND YEAR(e.date) = YEAR(NOW()) AND MONTH(e.date) = MONTH(NOW())
          UNION ALL
          SELECT m.cost AS amount
          FROM maintenance m
          INNER JOIN vehicles v ON v.id = m.vehicle_id
-         WHERE v.owner_id = ? AND m.cost IS NOT NULL
+         WHERE ${ACCESSIBLE_VEHICLE} AND m.cost IS NOT NULL
            AND YEAR(m.date) = YEAR(NOW()) AND MONTH(m.date) = MONTH(NOW())
        ) combined`,
-      [userId, userId]
+      [userId, userId, userId, userId]
     );
 
     // Total km du mois courant
@@ -128,8 +135,8 @@ exports.dashboard = async (req, res) => {
       `SELECT COALESCE(SUM(t.distance), 0) AS month_km
        FROM trips t
        INNER JOIN vehicles v ON v.id = t.vehicle_id
-       WHERE v.owner_id = ? AND YEAR(t.date) = YEAR(NOW()) AND MONTH(t.date) = MONTH(NOW())`,
-      [userId]
+       WHERE ${ACCESSIBLE_VEHICLE} AND YEAR(t.date) = YEAR(NOW()) AND MONTH(t.date) = MONTH(NOW())`,
+      [userId, userId]
     );
 
     // Dernières dépenses (5)
@@ -137,9 +144,9 @@ exports.dashboard = async (req, res) => {
       `SELECT e.*, v.brand, v.model, v.registration
        FROM expenses e
        INNER JOIN vehicles v ON v.id = e.vehicle_id
-       WHERE v.owner_id = ?
+       WHERE ${ACCESSIBLE_VEHICLE}
        ORDER BY e.date DESC, e.created_at DESC LIMIT 5`,
-      [userId]
+      [userId, userId]
     );
 
     // Entretiens à venir (dans les 30 jours)
@@ -147,9 +154,9 @@ exports.dashboard = async (req, res) => {
       `SELECT m.*, v.brand, v.model, v.registration
        FROM maintenance m
        INNER JOIN vehicles v ON v.id = m.vehicle_id
-       WHERE v.owner_id = ? AND m.next_date IS NOT NULL AND m.next_date <= DATE_ADD(NOW(), INTERVAL 30 DAY)
+       WHERE ${ACCESSIBLE_VEHICLE} AND m.next_date IS NOT NULL AND m.next_date <= DATE_ADD(NOW(), INTERVAL 30 DAY)
        ORDER BY m.next_date ASC LIMIT 5`,
-      [userId]
+      [userId, userId]
     );
 
     res.json({ vehicle_count, month_expenses, month_km, recentExpenses, upcomingMaintenance });

@@ -8,6 +8,8 @@
     "dev:frontend": "npm run dev --prefix frontend",
     "install:all":  "npm ci --prefix backend && npm ci --prefix frontend",
     "build":        "npm run build --prefix frontend",
+    "test":         "npm test --prefix backend",
+    "lint":         "npm run lint --prefix frontend",
     "start":        "npm run start --prefix backend"
   }
 }

@@ -1,5 +1,5 @@
 import { useLocation, Link } from 'react-router-dom';
-import { Bell, Car } from 'lucide-react';
+import { Car } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 const TITLES = {

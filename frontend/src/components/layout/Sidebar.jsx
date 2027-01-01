@@ -1,6 +1,6 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import {
-  LayoutDashboard, Car, MapPin, Wallet, Wrench, User, LogOut,
+  LayoutDashboard, Car, User, LogOut,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 

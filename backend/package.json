@@ -6,7 +6,7 @@
   "scripts": {
     "start": "node src/app.js",
     "dev": "nodemon src/app.js",
-    "test": "echo \"No tests yet\" && exit 0"
+    "test": "node --test"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

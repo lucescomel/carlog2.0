@@ -7,7 +7,7 @@ import { authApi } from '../services/api';
 import PageHeader from '../components/ui/PageHeader';
 
 export default function ProfilePage() {
-  const { user, updateUser, logout } = useAuth();
+  const { user, updateUser } = useAuth();
   const [profileSuccess, setProfileSuccess] = useState(false);
   const [pwdSuccess, setPwdSuccess]         = useState(false);
   const [pwdError, setPwdError]             = useState('');
