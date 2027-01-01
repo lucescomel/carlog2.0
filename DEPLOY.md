@@ -1,6 +1,6 @@
 # Carlog : déploiement sur O2Switch
 
-Décrit ce que contient le dépôt. Les points marqués « à confirmer » dépendent du serveur, qui n'a pas été consulté lors de la dernière mise à jour (2027-01-01).
+Décrit ce que contient le dépôt. Serveur consulté en lecture le 2027-01-01.
 
 ## 1. Vue d'ensemble
 
@@ -12,10 +12,10 @@ Navigateur
 
 push ou fusion sur main
   ├─ si frontend/** change : GitHub Actions ─> build Vite ─> FTP
-  └─ cron cPanel, toutes les 5 min : deploy.sh ─> git pull ─> pm2 restart carlog-api
+  └─ cron cPanel, toutes les 5 min : ~/deploy.sh ─> git pull ─> pm2 restart carlog-api
 ```
 
-Toute fusion sur `main` redémarre donc le backend, même pour de la documentation (cron à confirmer).
+Toute fusion sur `main` est donc censée redémarrer le backend, même pour de la documentation. **Au 2027-01-01, ce redémarrage échoue** : le cron lance `~/deploy.sh`, une ancienne copie du script qui ne charge pas nvm et ne trouve pas `pm2`.
 
 ## 2. Première installation
 
@@ -41,10 +41,8 @@ En production : `NODE_ENV=production`, `FRONTEND_URL=https://carlog.lucescomel.f
 
 Deux pièges dans la configuration actuelle :
 
-- `ecosystem.config.js` déclare `cwd: /home/wubo8435/carlog`, alors que `deploy.sh` utilise `~/carlog/carlog2.0`. Le `cwd` doit être le dossier qui contient `backend/`.
+- `ecosystem.config.js` déclare `cwd: /home/wubo8435/carlog`, alors que le dépôt est dans `~/carlog/carlog2.0`. Le fichier est corrigé à la main sur le serveur : le changer dans le dépôt bloquerait le `git pull` du cron tant que cette modification locale existe.
 - `dotenv` lit `.env` dans le dossier de lancement, pas à côté de `app.js`. Avec PM2, le fichier doit donc être dans le `cwd`, ou le `cwd` doit être `backend/`.
-
-L'emplacement réellement utilisé sur le serveur est à confirmer avant de corriger ces chemins.
 
 ```bash
 pm2 start ecosystem.config.js --env production
@@ -53,9 +51,9 @@ pm2 status
 pm2 logs carlog-api
 ```
 
-Après un redémarrage du serveur, PM2 ne relance rien seul sans configuration. Sur un hébergement mutualisé sans `pm2 startup`, une tâche cron `@reboot` qui charge nvm puis lance `pm2 resurrect` remplit ce rôle (à confirmer).
+Rien ne relance PM2 si son démon disparaît, et aucune tâche cron ne le surveille.
 
-Cron cPanel du déploiement, toutes les 5 minutes ; journal dans `~/logs/deploy.log` :
+Cron recommandé, qui utilise le script versionné plutôt que la copie `~/deploy.sh` ; journal dans `~/logs/deploy.log` :
 
 ```
 */5 * * * * /bin/bash $HOME/carlog/carlog2.0/deploy.sh
@@ -79,7 +77,7 @@ tail -50 ~/logs/deploy.log
 
 | Constat | Piste |
 |---|---|
-| Liste PM2 vide | Serveur redémarré : `pm2 resurrect`, ou démarrage du § 3 |
+| Liste PM2 vide | Démon disparu (cas du 2027-01-01) : démarrage du § 3 |
 | Statut `errored`, erreur MySQL | `.env` non lu (§ 3), identifiants ou base. Le backend s'arrête si MySQL est injoignable au démarrage, et PM2 abandonne après 10 essais |
 | Script introuvable | `cwd` incorrect (§ 3) |
 
